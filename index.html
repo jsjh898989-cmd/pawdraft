@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PawDraft — a fantasy league that funds rescue pets</title>
+<meta name="description" content="Draft 5 rescue pets. The harder they are to adopt, the more points they are worth. Verified points unlock sponsor match funding for rescuers. Demo with synthetic data.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='62' r='26' fill='%230e7c66'/%3E%3Ccircle cx='22' cy='38' r='13' fill='%230e7c66'/%3E%3Ccircle cx='42' cy='26' r='13' fill='%230e7c66'/%3E%3Ccircle cx='62' cy='26' r='13' fill='%230e7c66'/%3E%3Ccircle cx='80' cy='38' r='13' fill='%230e7c66'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#draft" aria-label="PawDraft home">
+    <svg class="brand-paw" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="62" r="26"/><circle cx="22" cy="38" r="13"/><circle cx="42" cy="26" r="13"/><circle cx="62" cy="26" r="13"/><circle cx="80" cy="38" r="13"/></svg>
+    <span>PawDraft</span>
+    <span class="demo-badge" title="Synthetic pets, simulated funds">DEMO</span>
+  </a>
+  <nav class="tabs" aria-label="Main">
+    <button class="tab is-active" data-view="draft" type="button">1 · Draft</button>
+    <button class="tab" data-view="season" type="button">2 · Season</button>
+    <button class="tab" data-view="ledger" type="button">3 · Ledger</button>
+    <button class="tab" data-view="how" type="button">How scoring works</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ DRAFT ============ -->
+  <section id="view-draft" class="view is-active" aria-label="Draft your team">
+    <div class="hero">
+      <h1>Draft 5 rescue pets.<br>The harder they are to adopt, the more points they&rsquo;re worth.</h1>
+      <p class="hero-sub">Our model prices every pet by its chance of adoption in 90 days, so picking an overlooked adult cat
+      (<strong>Kopi, 35 pts</strong>) is worth as much in expectation as picking a kitten (<strong>Pudding, 19 pts</strong>).
+      When your pets get adopted, verified points unlock sponsor match funding for their rescuers.</p>
+      <div class="tour" aria-label="30 second tour">
+        <span><b>0–5s</b> get the idea</span><span aria-hidden="true">→</span>
+        <span><b>5–15s</b> draft 5 pets</span><span aria-hidden="true">→</span>
+        <span><b>15–25s</b> simulate the season</span><span aria-hidden="true">→</span>
+        <span><b>25–30s</b> see the money</span>
+      </div>
+      <div class="hero-actions">
+        <button id="auto-draft" class="btn btn-primary" type="button">Auto-draft the most overlooked pets</button>
+        <button id="clear-team" class="btn btn-ghost" type="button">Clear team</button>
+      </div>
+      <p class="fineprint">Free to play · no cash prizes · points can&rsquo;t be bought, transferred or redeemed ·
+      all pets and funds on this page are synthetic demo data.</p>
+    </div>
+
+    <div class="filters" role="group" aria-label="Filter pets">
+      <button class="chip is-active" data-filter="all" type="button">All pets</button>
+      <button class="chip" data-filter="cat" type="button">Cats</button>
+      <button class="chip" data-filter="dog" type="button">Dogs</button>
+      <button class="chip" data-filter="overlooked" type="button">Most overlooked first</button>
+    </div>
+
+    <div id="pet-grid" class="pet-grid" aria-live="polite"></div>
+
+    <div class="team-tray" id="team-tray" aria-label="Your team">
+      <div class="tray-slots" id="tray-slots"></div>
+      <div class="tray-meta">
+        <div><strong id="tray-count">0 / 5 picked</strong><span id="tray-expected">Expected adoption points ≈ 0</span></div>
+        <div id="tray-overlooked">Overlooked pets (adoption chance &lt; 60%): 0</div>
+      </div>
+      <button id="start-season" class="btn btn-primary" type="button" disabled>Start the season →</button>
+    </div>
+  </section>
+
+  <!-- ============ SEASON ============ -->
+  <section id="view-season" class="view" aria-label="Season simulation">
+    <div class="page-head">
+      <h2>12-week season</h2>
+      <p>Adoptions score the points on each pet&rsquo;s card. Milestones add a little extra:
+      vaccinated +5 · neutered +8 · into foster care +6 · new photos +3.
+      Pets still waiting at the end earn 8 companion points, so backing a long-wait pet never scores zero.
+      Every event is confirmed by the rescuer before it counts toward match funding.</p>
+    </div>
+
+    <div id="season-empty" class="empty-card">
+      <p><strong>No team yet.</strong> Draft 5 pets first — or let us pick the most overlooked ones for you.</p>
+      <button class="btn btn-primary" id="season-auto" type="button">Auto-draft &amp; start</button>
+    </div>
+
+    <div id="season-main" hidden>
+      <div class="season-controls">
+        <button id="next-week" class="btn btn-secondary" type="button">Play next week</button>
+        <button id="sim-full" class="btn btn-primary" type="button">Simulate full season</button>
+        <button id="reset-season" class="btn btn-ghost" type="button">Reset</button>
+        <div class="week-progress" aria-label="Season progress">
+          <span id="week-label">Week 0 of 12</span>
+          <div class="progress-track"><div id="week-bar" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="season-layout">
+        <div class="panel">
+          <h3>League table</h3>
+          <ol id="leaderboard" class="leaderboard"></ol>
+          <div class="match-ticker">
+            <span>Sponsor match unlocked by your verified points</span>
+            <strong id="match-amount">RM0.00</strong>
+            <span class="fineprint">RM0.02 per verified point, from a pre-committed sponsor fund (demo).</span>
+          </div>
+          <button id="to-ledger" class="btn btn-primary btn-block" type="button" hidden>See where the money goes →</button>
+        </div>
+        <div class="panel">
+          <h3>Season feed</h3>
+          <ul id="feed" class="feed" aria-live="polite"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEDGER ============ -->
+  <section id="view-ledger" class="view" aria-label="Donation ledger">
+    <div class="page-head">
+      <h2>Donation ledger</h2>
+      <p>Every ringgit is traceable: who paid, who receives it, and whether the event behind it has been verified.
+      Points sit <em>pending</em> for a 14-day freeze while the rescuer&rsquo;s confirmation can be challenged,
+      then turn <em>verified</em> and release match funding. Flagged accounts are frozen, not paid.</p>
+      <p class="demo-banner">DEMO — all funds on this page are simulated. No real payment is taken.</p>
+    </div>
+
+    <div class="ledger-layout">
+      <div class="panel">
+        <h3>Sponsor match fund</h3>
+        <p class="pool-amount"><strong id="pool-used">RM0.00</strong> <span>of RM1,500 pre-committed this season</span></p>
+        <div class="progress-track progress-lg"><div id="pool-bar" class="progress-fill"></div></div>
+        <p class="fineprint" id="pool-note">League-wide verified points so far: 0 (demo league of ~1,000 players).
+        The fund is capped in advance; if verified points ever exceed it, payouts scale pro-rata — the rule is published before the season starts.</p>
+        <ul class="caps">
+          <li>Match rate: <strong>RM0.02 per verified point</strong></li>
+          <li>Caps: RM15 per player · RM30 per pet · RM300 per rescuer, per season</li>
+          <li>Overflow goes to a long-wait fund for pets not in the league</li>
+        </ul>
+        <h3>Season pass (sandbox)</h3>
+        <p>Players may buy an optional RM10 season pass — badges and team flair only; it never changes points or match eligibility.
+        After payment fees, 90% goes to rescuers of league pets and 10% to the long-wait fund.</p>
+        <button id="buy-pass" class="btn btn-secondary" type="button">Buy season pass — RM10 (demo sandbox)</button>
+      </div>
+
+      <div class="panel">
+        <h3>Entries</h3>
+        <ul id="ledger-entries" class="ledger-entries"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW ============ -->
+  <section id="view-how" class="view" aria-label="How scoring works">
+    <div class="page-head">
+      <h2>How scoring works</h2>
+      <p>The model estimates <strong>p</strong>, each pet&rsquo;s probability of adoption within 90 days, from listing-time
+      attributes (species, age, coat, health, photos and similar). Adoption points are then priced against that probability:</p>
+      <p class="formula">A(p) = clamp( round(10 / p + 8), 15, 100 ) &nbsp;·&nbsp; still waiting at season end = 8 pts</p>
+      <p>That makes every pet worth about <strong>18 expected points</strong>, whatever its p:
+      a hard-to-adopt pet at p ≈ 0.37 scores <strong>35 pts</strong> if adopted (0.37 × 35 + 0.63 × 8 ≈ 18),
+      an easy kitten at p ≈ 0.93 scores <strong>19 pts</strong> (0.93 × 19 + 0.07 × 8 ≈ 18).
+      Players who want to win have a reason to research and share the overlooked pets instead of only the kittens.</p>
+    </div>
+
+    <div class="how-grid">
+      <div class="panel">
+        <h3>Calibration is a hard prerequisite</h3>
+        <p>Pricing only stays fair if p means what it says. In our backtest on historical listings
+        (grouped cross-validation by rescuer, out-of-fold predictions), the calibrated model reached
+        ECE 0.011; pricing with <em>uncalibrated</em> probabilities overpaid the hardest-to-adopt group by about 18%.
+        So the deployed model must output calibrated probabilities — it is a release gate, not an optional extra.</p>
+      </div>
+      <div class="panel">
+        <h3>Fairness backtest</h3>
+        <p>Grouping historical pets into p deciles, actual average points per pet stayed within
+        <strong>±3.6%</strong> of the overall mean in every decile, including the hardest-to-adopt one.
+        In 10,000 simulated seasons, a strategy that drafts overlooked pets picked 72% long-wait animals
+        (vs 33% for a kitten-first strategy) while keeping 97.5% of its average score.</p>
+      </div>
+      <div class="panel">
+        <h3>Abuse filtering</h3>
+        <p>Match funding only follows rescuer-confirmed events. New accounts can score but not unlock funding
+        until verified; accounts sharing a device, rescuer-linked accounts drafting their own pets, and
+        implausibly fast milestone bursts are frozen for review — you can see a frozen example in the ledger.</p>
+      </div>
+      <div class="panel">
+        <h3>Running cost</h3>
+        <p>This demo is a static site with in-browser scoring: no server, no database, no paid APIs.
+        Estimated hosting + inference cost is under <strong>US$0.50 per 1,000 monthly players</strong>,
+        against roughly RM200–RM933 of monthly fundraising per 1,000 players in our scenarios.</p>
+      </div>
+    </div>
+
+    <p class="fineprint">Demo disclosure: the 24 pets, their p values, season events and all amounts on this site are
+    synthetic, generated to illustrate the mechanism. Backtest figures above come from offline validation on the
+    competition&rsquo;s historical dataset; no live listings are shown and no real money moves.</p>
+  </section>
+</main>
+
+<footer>
+  <p>PawDraft demo · synthetic pets · simulated funds · built for the PetFinder.my AI Fur Good challenge.
+  <button class="linklike" id="reset-all" type="button">Reset demo</button></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
